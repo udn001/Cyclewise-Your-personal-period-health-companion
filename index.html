@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CycleWise: Period Calendar & Tracker</title>
+  <link rel="manifest" href="manifest.json">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #ff758c;
+      --secondary: #ff7eb3;
+      --bg-gradient: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+      --glass-bg: rgba(255, 255, 255, 0.6);
+      --glass-border: rgba(255, 255, 255, 0.4);
+      --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+      --text-main: #333;
+      --text-light: #666;
+    }
+    body {
+      font-family: 'Outfit', sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-bottom: 40px;
+    }
+    .main-container {
+      width: 100%;
+      max-width: 500px;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+    h1 {
+      text-align: center;
+      color: var(--primary);
+      font-weight: 600;
+      margin-bottom: 5px;
+      font-size: 2.5rem;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.05);
+    }
+    .subtitle {
+      text-align: center;
+      color: var(--text-light);
+      margin-bottom: 30px;
+      font-weight: 300;
+    }
+    .card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+      border-radius: 24px;
+      padding: 25px;
+      margin-bottom: 25px;
+      transition: transform 0.3s ease;
+    }
+    .card:hover {
+      transform: translateY(-5px);
+    }
+    .card h3 {
+      margin-top: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--primary);
+    }
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      margin-bottom: 15px;
+    }
+    .input-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .input-row label {
+      font-size: 0.9rem;
+      color: var(--text-light);
+      font-weight: 600;
+    }
+    input, select {
+      padding: 12px 15px;
+      border: 2px solid transparent;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.8);
+      font-family: 'Outfit', sans-serif;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.3s;
+    }
+    input:focus, select:focus {
+      border-color: var(--primary);
+    }
+    button {
+      padding: 14px 20px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(255, 117, 140, 0.3);
+      transition: opacity 0.3s, transform 0.1s;
+      width: 100%;
+    }
+    button:active {
+      transform: scale(0.98);
+    }
+    button:hover {
+      opacity: 0.9;
+    }
+    
+    /* Calendar CSS */
+    .calendar-wrapper {
+      margin-top: 15px;
+    }
+    .calendar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+    .calendar-header button {
+      width: auto;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      background: white;
+      color: var(--primary);
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    }
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+      text-align: center;
+    }
+    .day-name {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-light);
+      padding: 5px 0;
+    }
+    .day-number {
+      padding: 10px 0;
+      border-radius: 50%;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .day-number.empty {
+      cursor: default;
+    }
+    .day-number:not(.empty):hover {
+      background: rgba(255, 117, 140, 0.1);
+    }
+    .day-number.today {
+      border: 2px solid var(--primary);
+      font-weight: bold;
+    }
+    .day-number.period-start {
+      background: var(--primary);
+      color: white;
+      box-shadow: 0 2px 8px rgba(255, 117, 140, 0.4);
+    }
+    .day-number.predicted {
+      background: white;
+      border: 2px dashed var(--primary);
+      color: var(--primary);
+      font-weight: bold;
+    }
+
+    /* Tips CSS */
+    .tip-box {
+      font-style: italic;
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.8);
+      padding: 15px;
+      border-radius: 12px;
+      margin-bottom: 15px;
+      border-left: 4px solid var(--primary);
+    }
+    .result-text {
+      margin-top: 15px;
+      font-weight: 600;
+      text-align: center;
+      color: var(--primary);
+    }
+    
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: white;
+      color: var(--primary);
+      padding: 12px 24px;
+      border-radius: 30px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      font-weight: 600;
+      transition: transform 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+      z-index: 1000;
+    }
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+<div class="main-container">
+  <h1>🌸 CycleWise</h1>
+  <div class="subtitle">Your personal period & health companion</div>
+
+  <div id="install-card" class="card" style="display: none; background: rgba(255, 117, 140, 0.1); border-color: var(--primary);">
+    <h3>📱 Install CycleWise</h3>
+    <p style="font-size: 0.9rem; color: var(--text-light); margin-top: 0;">Add this app to your home screen for quick access and better experience.</p>
+    <button id="install-btn">Install App</button>
+  </div>
+
+  <div class="card">
+    <h3>✨ Daily Health Tip</h3>
+    <div id="tip-text" class="tip-box">Loading tip...</div>
+    <button onclick="newRandomTip()" style="background: rgba(255, 117, 140, 0.1); color: var(--primary); box-shadow: none;">Get Another Tip</button>
+  </div>
+
+  <div class="card">
+    <h3>📅 Period Tracker</h3>
+    <div class="input-group">
+      <div class="input-row">
+        <label>Last Period Start Date</label>
+        <input type="date" id="date">
+      </div>
+      <div class="input-row">
+        <label>Cycle Length (Days)</label>
+        <input type="number" id="cycle-length" value="28" min="20" max="45">
+      </div>
+    </div>
+    <button onclick="saveData()">Save & Predict</button>
+    <p id="result" class="result-text"></p>
+
+    <div class="calendar-wrapper">
+      <div class="calendar-header">
+        <button onclick="changeMonth(-1)">&#8592; Prev</button>
+        <strong id="calendar-month-year">Month Year</strong>
+        <button onclick="changeMonth(1)">Next &#8594;</button>
+      </div>
+      <div class="calendar-grid" id="calendar-grid">
+        <!-- Calendar days injected here -->
+      </div>
+      <div style="margin-top: 15px; display: flex; justify-content: center; gap: 15px; font-size: 0.8rem; color: var(--text-light);">
+        <div style="display: flex; align-items: center; gap: 5px;">
+          <div style="width:12px; height:12px; background:var(--primary); border-radius:50%;"></div> Logged
+        </div>
+        <div style="display: flex; align-items: center; gap: 5px;">
+          <div style="width:12px; height:12px; border: 2px dashed var(--primary); border-radius:50%;"></div> Predicted
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>🌿 Symptom Relief</h3>
+    <div class="input-row" style="margin-bottom: 15px;">
+      <label>How are you feeling?</label>
+      <select id="symptom">
+        <option value="cramp">Menstrual Cramps</option>
+        <option value="tired">Fatigue / Tiredness</option>
+        <option value="mood">Mood Swings</option>
+        <option value="bloating">Bloating</option>
+      </select>
+    </div>
+    <button onclick="suggest()" style="margin-bottom: 15px;">Get Relief Suggestion</button>
+    <p id="suggestion" class="result-text" style="margin-top: 0;"></p>
+  </div>
+
+  <div class="card">
+    <h3>💧 Reminders</h3>
+    <p style="font-size: 0.9rem; color: var(--text-light); margin-top: 0;">Enable notifications to receive period reminders 1 day prior, and hourly hydration alerts when the app is open.</p>
+    <button onclick="enableNotifications()">Enable Notifications</button>
+  </div>
+</div>
+
+<div id="toast" class="toast">Saved Successfully!</div>
+
+<script>
+  // --- STATE ---
+  let currentDate = new Date(); // For calendar display viewing month
+  const today = new Date();
+
+  const healthTips = [
+    "Stay hydrated! Drinking water can reduce bloating and cramps.",
+    "Gentle exercise like yoga or walking can help boost your mood and ease pain.",
+    "Iron-rich foods like spinach and beans are great during your period to replenish lost iron.",
+    "Limit caffeine and salty foods to reduce breast tenderness and bloating.",
+    "Try using a heating pad on your lower abdomen to relax uterine muscles and ease cramps.",
+    "Prioritize sleep. Aim for 7-9 hours, especially during the first few days of your cycle.",
+    "Dark chocolate is not only a treat—it's high in magnesium, which can assist with cramps!",
+    "Taking warm baths can provide immense relief for menstrual pain and help you relax."
+  ];
+
+  // --- INIT ---
+  window.onload = function() {
+    newRandomTip();
+    loadSavedData();
+    renderCalendar();
+    checkUpcomingPeriod(); // Run prediction reminder check
+  };
+
+  function showToast(msg) {
+    const toast = document.getElementById("toast");
+    toast.innerText = msg;
+    toast.classList.add("show");
+    setTimeout(() => toast.classList.remove("show"), 3000);
+  }
+
+  // --- HEALTH TIPS ---
+  function newRandomTip() {
+    const text = healthTips[Math.floor(Math.random() * healthTips.length)];
+    document.getElementById("tip-text").innerText = text;
+  }
+
+  // --- DATA MANAGEMENT & PREDICTION ---
+  function loadSavedData() {
+    let savedDate = localStorage.getItem("lastPeriod");
+    let savedCycle = localStorage.getItem("cycleLength");
+    if (savedDate) document.getElementById("date").value = savedDate;
+    if (savedCycle) document.getElementById("cycle-length").value = savedCycle;
+  }
+
+  function saveData() {
+    let date = document.getElementById("date").value;
+    let cycle = document.getElementById("cycle-length").value;
+    if (!date) return alert("Please enter the start date of your last period.");
+    if (!cycle || cycle < 20 || cycle > 45) return alert("Please enter a valid cycle length (20-45).");
+    
+    localStorage.setItem("lastPeriod", date);
+    localStorage.setItem("cycleLength", cycle);
+    showToast("Data saved!");
+
+    // Predict and render
+    currentDate = new Date(date); 
+    const nextPD = getPredictedDate();
+    document.getElementById("result").innerText = "Next predicted period: " + nextPD.toDateString();
+    
+    // Check if we need to notify now
+    checkUpcomingPeriod();
+    renderCalendar();
+  }
+
+  function getPredictedDate() {
+    let saved = localStorage.getItem("lastPeriod");
+    let cycle = parseInt(localStorage.getItem("cycleLength") || "28");
+    if (!saved) return null;
+
+    // Add cycle days to saved date
+    let dateObj = new Date(saved + "T00:00:00"); 
+    dateObj.setDate(dateObj.getDate() + cycle);
+    return dateObj;
+  }
+
+  // --- CALENDAR LOGIC ---
+  function changeMonth(step) {
+    currentDate.setMonth(currentDate.getMonth() + step);
+    renderCalendar();
+  }
+
+  function renderCalendar() {
+    const grid = document.getElementById("calendar-grid");
+    const monthYear = document.getElementById("calendar-month-year");
+    grid.innerHTML = "";
+
+    const year = currentDate.getFullYear();
+    const month = currentDate.getMonth();
+
+    const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    monthYear.innerText = `${monthNames[month]} ${year}`;
+
+    // Days of week header
+    const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    days.forEach(d => {
+      const el = document.createElement("div");
+      el.className = "day-name";
+      el.innerText = d;
+      grid.appendChild(el);
+    });
+
+    const firstDayIndex = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    const savedStr = localStorage.getItem("lastPeriod");
+    let savedDateObj = savedStr ? new Date(savedStr + "T00:00:00") : null;
+    let predictedDateObj = getPredictedDate();
+
+    // Fill empty slots
+    for (let x = 0; x < firstDayIndex; x++) {
+      const empty = document.createElement("div");
+      empty.className = "day-number empty";
+      grid.appendChild(empty);
+    }
+
+    // Fill days
+    for (let i = 1; i <= daysInMonth; i++) {
+      const dayEl = document.createElement("div");
+      dayEl.className = "day-number";
+      dayEl.innerText = i;
+
+      let loopDate = new Date(year, month, i);
+
+      // Check today
+      if (loopDate.toDateString() === today.toDateString()) {
+        dayEl.classList.add("today");
+      }
+
+      // Check logged period start
+      if (savedDateObj && loopDate.toDateString() === savedDateObj.toDateString()) {
+        dayEl.classList.add("period-start");
+      }
+
+      // Check predicted
+      if (predictedDateObj && loopDate.toDateString() === predictedDateObj.toDateString()) {
+        dayEl.classList.add("predicted");
+      }
+
+      grid.appendChild(dayEl);
+    }
+  }
+
+  // --- SYMPTOMS ---
+  function suggest() {
+    let s = document.getElementById("symptom").value;
+    let tips = {
+      cramp: "Use a heat pad on your lower belly, try light stretches, and stay hydrated.",
+      tired: "Eat iron-rich food (spinach, lentils), and allow your body to rest properly.",
+      mood: "Try some slow deep-breathing exercises and listen to calming music.",
+      bloating: "Drink peppermint tea, avoid extremely salty foods, and take a light walk."
+    };
+    document.getElementById("suggestion").innerText = tips[s];
+  }
+
+  // --- NOTIFICATIONS ---
+  function enableNotifications() {
+    if (!("Notification" in window)) {
+      alert("This browser does not support desktop notification");
+    } else if (Notification.permission === "granted") {
+      alert("Notifications are already enabled!");
+      startReminders();
+    } else if (Notification.permission !== "denied") {
+      Notification.requestPermission().then(permission => {
+        if (permission === "granted") {
+          showToast("Notifications enabled!");
+          startReminders();
+        }
+      });
+    }
+  }
+
+  function startReminders() {
+    // Start Water Reminder 1 Hour Interval
+    setInterval(() => {
+      if (Notification.permission === "granted") {
+        new Notification("💧 Hydration Check", {
+          body: "Time to drink a glass of water!",
+          icon: "icon.png"
+        });
+      }
+    }, 3600000);
+    checkUpcomingPeriod();
+  }
+
+  function checkUpcomingPeriod() {
+    if (Notification.permission === "granted") {
+      const nextPD = getPredictedDate();
+      if (!nextPD) return;
+
+      // Check if tomorrow is the period
+      let tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+
+      if (tomorrow.toDateString() === nextPD.toDateString()) {
+        
+        // Prevent spamming the notification every time the page reloads on the same day
+        const lastNotified = localStorage.getItem("lastPeriodNotificationDate");
+        if (lastNotified !== today.toDateString()) {
+          new Notification("🌸 CycleWise Reminder", {
+            body: "Your period is predicted to start tomorrow. Make sure to stay prepared!",
+            icon: "icon.png"
+          });
+          localStorage.setItem("lastPeriodNotificationDate", today.toDateString());
+        }
+      }
+    }
+  }
+
+  // REGISTER SERVICE WORKER
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js');
+    });
+  }
+
+  // --- PWA INSTALLATION ---
+  let deferredPrompt;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    // Prevent the mini-infobar from appearing on mobile
+    e.preventDefault();
+    // Stash the event so it can be triggered later.
+    deferredPrompt = e;
+    // Update UI notify the user they can install the PWA
+    document.getElementById('install-card').style.display = 'block';
+  });
+
+  document.getElementById('install-btn').addEventListener('click', async () => {
+    // Hide the app provided install promotion
+    document.getElementById('install-card').style.display = 'none';
+    // Show the install prompt
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      // Wait for the user to respond to the prompt
+      const { outcome } = await deferredPrompt.userChoice;
+      console.log(`User response to the install prompt: ${outcome}`);
+      // We've used the prompt, and can't use it again, throw it away
+      deferredPrompt = null;
+    }
+  });
+</script>
+
+</body>
+</html>
