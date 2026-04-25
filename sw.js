@@ -1,4 +1,4 @@
-const CACHE_NAME = "cyclewise-v2";
+const CACHE_NAME = "cyclewise-v3";
 
 self.addEventListener("install", e => {
   e.waitUntil(
